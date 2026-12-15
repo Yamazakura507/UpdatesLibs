@@ -1,6 +1,7 @@
-﻿using IKP.Client.Api.Models;
-using IKP.Client.Api;
-using IKP.Client.Updates.Models.Responses;
+﻿using IKP.Client.Updates.Models.Responses;
+using IKP.Client.Api.Services;
+using IKP.Client.Api.Models.Responses.Query;
+using IKP.Client.Api.Models.Requests.Query;
 
 namespace IKP.Client.Updates.Services;
 

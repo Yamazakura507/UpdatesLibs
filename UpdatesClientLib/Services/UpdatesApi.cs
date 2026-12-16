@@ -57,6 +57,49 @@ public sealed class UpdatesApi(ApiClient client)
     public Task<IReadOnlyList<Guid>> GetAllowedProductIdsAsync(Guid userId, CancellationToken cancellationToken = default)
         => client.GetAsync<IReadOnlyList<Guid>>("api/updates/access/users/" + userId, cancellationToken);
 
+    /// <summary>
+    /// Checks whether the user is allowed to use the product identified by its code.
+    /// An empty access list follows the server catalogue convention and means that no product restrictions are configured.
+    /// </summary>
+    /// <param name="userId">The identifier of the authenticated user.</param>
+    /// <param name="productCode">The code of the client product, for example <c>HR_BASE</c>.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns><see langword="true"/> when the product is allowed for the user.</returns>
+    public async Task<bool> IsUserAllowedAsync(Guid userId, string productCode, CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty) throw new ArgumentException("The user identifier is empty.", nameof(userId));
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(productCode);
+
+        PagedResponse<UpdateProductResponse> products = await GetProductsAsync(new UniversalQueryRequest
+        {
+            Page = 1,
+            PageSize = 2,
+            Filter = new UniversalFilterGroupRequest
+            {
+                Conditions =
+                [
+                    new UniversalFilterConditionRequest
+                    {
+                        Field = "code",
+                        Operator = "Equal",
+                        Value = productCode.Trim()
+                    }
+                ]
+            }
+        }, cancellationToken).ConfigureAwait(false);
+
+        UpdateProductResponse? product = products.Items.FirstOrDefault(item =>
+            string.Equals(item.Code, productCode.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (product is null || product.Id == Guid.Empty)
+            throw new InvalidOperationException($"The product '{productCode}' was not found in the updates catalogue.");
+
+        IReadOnlyList<Guid> allowedProductIds = await GetAllowedProductIdsAsync(userId, cancellationToken).ConfigureAwait(false);
+
+        return allowedProductIds.Count == 0 || allowedProductIds.Contains(product.Id);
+    }
+
     private static UniversalQueryRequest BuildVersionsRequest(Guid productId, UniversalQueryRequest request) => new()
     {
         Page = request.Page,

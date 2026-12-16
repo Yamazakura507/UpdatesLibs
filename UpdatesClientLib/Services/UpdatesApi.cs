@@ -1,4 +1,4 @@
-﻿using IKP.Client.Api.Models.Requests.Query;
+using IKP.Client.Api.Models.Requests.Query;
 using IKP.Client.Api.Models.Responses.Query;
 using IKP.Client.Api.Services;
 using IKP.Client.Updates.Models.Responses;
@@ -59,7 +59,7 @@ public sealed class UpdatesApi(ApiClient client)
 
     /// <summary>
     /// Checks whether the user is allowed to use the product identified by its code.
-    /// An empty access list follows the server catalogue convention and means that no product restrictions are configured.
+    /// An empty access list means that no product has been explicitly granted to the user.
     /// </summary>
     /// <param name="userId">The identifier of the authenticated user.</param>
     /// <param name="productCode">The code of the client product, for example <c>HR_BASE</c>.</param>
@@ -97,7 +97,7 @@ public sealed class UpdatesApi(ApiClient client)
 
         IReadOnlyList<Guid> allowedProductIds = await GetAllowedProductIdsAsync(userId, cancellationToken).ConfigureAwait(false);
 
-        return allowedProductIds.Count == 0 || allowedProductIds.Contains(product.Id);
+        return allowedProductIds.Contains(product.Id);
     }
 
     private static UniversalQueryRequest BuildVersionsRequest(Guid productId, UniversalQueryRequest request) => new()

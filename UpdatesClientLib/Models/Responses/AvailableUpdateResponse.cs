@@ -26,6 +26,11 @@
         public string? DescriptionKey { get; set; }
 
         /// <summary>
+        /// Gets or sets the identifier of the product icon in common storage.
+        /// </summary>
+        public Guid? ProductIconFileId { get; set; }
+
+        /// <summary>
         /// Gets or sets the code of the category of the product.
         /// </summary>
         public string CategoryCode { get; set; } = string.Empty;

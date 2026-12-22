@@ -36,8 +36,23 @@
         public DateTime? ReleaseAt { get; set; }
 
         /// <summary>
+        /// Gets or sets the date and time when the version record was added.
+        /// </summary>
+        public DateTime CreatedAt { get; set; }
+
+        /// <summary>
+        /// Gets or sets the date and time when the version record was last modified.
+        /// </summary>
+        public DateTime? UpdatedAt { get; set; }
+
+        /// <summary>
         /// Gets or sets the identifier of the file with the package of the version.
         /// </summary>
         public Guid? FileId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the release notes published with this version.
+        /// </summary>
+        public List<AvailableUpdateReleaseNoteResponse> ReleaseNotes { get; set; } = [];
     }
 }

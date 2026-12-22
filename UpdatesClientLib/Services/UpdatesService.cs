@@ -81,39 +81,65 @@ public sealed class UpdatesService
     {
         IReadOnlyList<AvailableUpdateResponse> available = await api.GetAvailableAsync(cancellationToken).ConfigureAwait(false);
 
+        string clientCode = Normalize(options.ClientProductCode);
+        AvailableUpdateResponse? clientProduct = available.FirstOrDefault(product =>
+            string.Equals(Normalize(product.Code), clientCode, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(product.CategoryCode, options.ClientCategoryCode, StringComparison.OrdinalIgnoreCase));
+
+        HashSet<string> dependencyCodes = (clientProduct?.Libraries ?? [])
+            .Select(Normalize)
+            .Where(code => !string.IsNullOrWhiteSpace(code))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         List<UpdateDescriptor> items = new();
 
         foreach (AvailableUpdateResponse product in available)
         {
             bool isClient = string.Equals(product.CategoryCode, options.ClientCategoryCode, StringComparison.OrdinalIgnoreCase);
             bool isLibrary = string.Equals(product.CategoryCode, options.LibraryCategoryCode, StringComparison.OrdinalIgnoreCase);
-
             if (!isClient && !isLibrary) continue;
 
             string code = Normalize(product.Code);
+            if (isClient && !string.Equals(code, clientCode, StringComparison.OrdinalIgnoreCase)) continue;
+            if (isLibrary && !dependencyCodes.Contains(code)) continue;
 
-            if (!isClient && string.IsNullOrEmpty(State.GetInstalledVersion(code))) continue;
+            // A declared dependency that is not installed yet is also an available update.
+            // ProductVersion.IsNewer treats an empty installed version as an initial install.
+            AvailableUpdateVersionResponse? version = product.Version;
+            if (version is null) continue;
 
-            items.Add(new UpdateDescriptor
+            UpdateDescriptor descriptor = new()
             {
                 ProductId = product.Id,
                 ProductCode = code,
                 ProductName = product.NameKey,
+                ProductIconFileId = product.ProductIconFileId,
+                ReleaseNotes = version.ReleaseNotes,
                 IsClient = isClient,
                 InstalledVersion = State.GetInstalledVersion(code),
-                AvailableVersion = product.Version?.Version ?? string.Empty,
-                VersionId = product.Version?.Id ?? Guid.Empty,
-                ContentHash = product.Version?.ContentHash,
-                IsRequired = product.Version?.IsRequired ?? false,
-                Size = product.Version?.Size,
-                ReleaseAt = product.Version?.ReleaseAt
-            });
+                AvailableVersion = version.Version,
+                VersionId = version.Id,
+                ContentHash = version.ContentHash,
+                IsRequired = version.IsRequired,
+                Size = version.Size,
+                ReleaseAt = version.ReleaseAt,
+                CreatedAt = version.CreatedAt,
+                UpdatedAt = version.UpdatedAt
+            };
+
+            if (descriptor.IsUpdateAvailable)
+                items.Add(descriptor);
         }
 
-        UpdateCheckResult result = new(items, options.ClientProductCode);
+        List<UpdateDescriptor> sorted = items
+            .OrderByDescending(item => item.CreatedAt)
+            .ThenBy(item => item.IsClient ? 0 : 1)
+            .ThenBy(item => item.ProductName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        UpdateCheckResult result = new(sorted, options.ClientProductCode);
 
         State.CheckedAt = DateTime.UtcNow;
-
         stateStore.Save(State);
         Checked?.Invoke(this, result);
 

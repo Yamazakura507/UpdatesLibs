@@ -1,4 +1,6 @@
-﻿namespace IKP.Client.Updates.Models;
+﻿using IKP.Client.Updates.Models.Responses;
+
+namespace IKP.Client.Updates.Models;
 
 /// <summary>
 /// Describes one product of the catalogue of the updates and the state of its version.
@@ -19,6 +21,16 @@ public sealed class UpdateDescriptor
     /// Gets or sets the name of the product.
     /// </summary>
     public string ProductName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the identifier of the product icon in common storage.
+    /// </summary>
+    public Guid? ProductIconFileId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the release notes for the offered version.
+    /// </summary>
+    public List<AvailableUpdateReleaseNoteResponse> ReleaseNotes { get; set; } = [];
 
     /// <summary>
     /// Gets or sets a value indicating whether the product is the client itself.
@@ -59,6 +71,16 @@ public sealed class UpdateDescriptor
     /// Gets or sets the moment of the release of the offered version.
     /// </summary>
     public DateTime? ReleaseAt { get; set; }
+
+    /// <summary>
+    /// Gets or sets the date and time when the version record was added.
+    /// </summary>
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// Gets or sets the date and time when the version record was last modified.
+    /// </summary>
+    public DateTime? UpdatedAt { get; set; }
 
     /// <summary>
     /// Gets a value indicating whether the client has to update the product.
